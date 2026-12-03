@@ -64,3 +64,46 @@ export async function salvarPreferencias(_: FormState, form: FormData): Promise<
   revalidatePath("/config");
   return { ok: "Preferências salvas." };
 }
+
+export async function desconectarCanal(form: FormData) {
+  const { supabase, user } = await requireUser();
+  await supabase.from("youtube_channels").delete().eq("user_id", user.id).eq("id", String(form.get("id")));
+  revalidatePath("/config");
+}
+
+export async function publicarVideo(_: FormState, form: FormData): Promise<FormState> {
+  const { supabase, user } = await requireUser();
+  const video_id = String(form.get("video_id") ?? "");
+  const canal_id = String(form.get("canal_id") ?? "");
+  const titulo = String(form.get("titulo") ?? "").trim();
+  const descricao = String(form.get("descricao") ?? "").trim();
+  const tags = String(form.get("tags") ?? "").split(",").map((t) => t.trim()).filter(Boolean).slice(0, 30);
+  let privacidade = String(form.get("privacidade") ?? "");
+  const publicarEmRaw = String(form.get("publicar_em") ?? "");
+  const conteudo_sintetico = form.get("conteudo_sintetico") === "on";
+
+  if (!canal_id) return { erro: "Escolha o canal." };
+  if (titulo.length < 1 || titulo.length > 100) return { erro: "O título precisa ter de 1 a 100 caracteres." };
+  if (descricao.length > 5000) return { erro: "A descrição passa de 5.000 caracteres." };
+  if (/[<>]/.test(titulo + descricao)) return { erro: "O YouTube não aceita os caracteres < e > no título ou na descrição." };
+  if (!["private", "unlisted", "public"].includes(privacidade)) return { erro: "Escolha a privacidade." };
+
+  let publicar_em: string | null = null;
+  if (publicarEmRaw) {
+    const d = new Date(publicarEmRaw);
+    if (Number.isNaN(d.getTime())) return { erro: "Data de agendamento inválida." };
+    if (d.getTime() < Date.now() + 15 * 60 * 1000) return { erro: "Agende para pelo menos 15 minutos a partir de agora." };
+    publicar_em = d.toISOString();
+    privacidade = "private"; // o YouTube mantém privado até a hora marcada
+  }
+
+  const { error } = await supabase.from("publicacoes").insert({
+    user_id: user.id, video_id, canal_id, titulo, descricao, tags, privacidade, publicar_em, conteudo_sintetico,
+  });
+  if (error) {
+    if (error.code === "23505") return { erro: "Este vídeo já foi enviado ou está na fila de envio." };
+    return { erro: "Não foi possível agendar o envio." };
+  }
+  revalidatePath(`/videos/${video_id}`);
+  return { ok: publicar_em ? "Agendado. O envio ao YouTube começa em instantes." : "Enviando ao YouTube." };
+}
