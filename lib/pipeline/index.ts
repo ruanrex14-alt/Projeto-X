@@ -13,6 +13,7 @@ export type GenerateInput = {
   estilo: string;
   formato: Formato;
   molde?: string;
+  idioma?: string;
   textModel: string;
   /** Chave Anthropic do cliente. Ignorada em modo mock. */
   anthropicKey?: string;
@@ -40,7 +41,7 @@ export async function generateVideo(input: GenerateInput, onProgress: Progress =
 
   try {
     await onProgress("roteiro", 5);
-    const scriptInput = { tema: input.tema, estilo: style, formato: formato.id, cenas: formato.cenas, molde: input.molde };
+    const scriptInput = { tema: input.tema, estilo: style, formato: formato.id, cenas: formato.cenas, molde: input.molde, idioma: input.idioma };
     let roteiro: Roteiro;
     if (input.mock) roteiro = mockScript(scriptInput);
     else {

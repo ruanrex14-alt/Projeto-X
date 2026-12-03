@@ -22,6 +22,7 @@ export default async function VideoPage({ params }: PageProps<"/videos/[id]">) {
     supabase.from("publicacoes").select("id, status, privacidade, publicar_em, youtube_video_id, erro, aviso, created_at").eq("video_id", id).order("created_at", { ascending: false }),
     supabase.from("youtube_channels").select("id, titulo").order("created_at"),
   ]);
+  const { data: moldeDoVideo } = v.molde_id ? await supabase.from("moldes").select("canal_id").eq("id", v.molde_id).maybeSingle() : { data: null };
   const pubAtiva = (pubs ?? []).find((p) => p.status !== "erro");
   const pubErro = !pubAtiva ? (pubs ?? []).find((p) => p.status === "erro") : undefined;
   const andamento = v.status === "na_fila" || v.status === "gerando" || pubAtiva?.status === "na_fila" || pubAtiva?.status === "enviando";
@@ -99,7 +100,7 @@ export default async function VideoPage({ params }: PageProps<"/videos/[id]">) {
           ) : (canais ?? []).length > 0 ? (
             <>
               {pubErro ? <p className="mb-3 rounded-lg border border-red-900 bg-red-950 p-3 text-sm text-red-200">O último envio falhou: {pubErro.erro}</p> : null}
-              <PublicarForm videoId={v.id} canais={canais!} titulo={v.titulo ?? ""} descricao={v.descricao ?? ""} tags={v.tags ?? []} />
+              <PublicarForm videoId={v.id} canais={canais!} canalPadrao={moldeDoVideo?.canal_id ?? undefined} titulo={v.titulo ?? ""} descricao={v.descricao ?? ""} tags={v.tags ?? []} />
             </>
           ) : (
             <div className="card">

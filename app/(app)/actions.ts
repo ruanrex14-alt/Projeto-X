@@ -6,6 +6,7 @@ import { encryptSecret, maskSecret } from "@/lib/crypto";
 import { TEXT_MODELS } from "@/lib/catalog";
 import { VOICE_PROVIDERS } from "@/lib/catalog";
 import { FORMATOS, STYLES } from "@/lib/styles";
+import { moldeParaPrompt, type Molde } from "@/lib/moldes";
 import { requireUser } from "@/lib/supabase/server";
 
 export type FormState = { erro?: string; ok?: string } | undefined;
@@ -15,14 +16,21 @@ export async function criarVideo(_: FormState, form: FormData): Promise<FormStat
   const tema = String(form.get("tema") ?? "").trim();
   const estilo = String(form.get("estilo") ?? "");
   const formato = String(form.get("formato") ?? "");
-  const molde = String(form.get("molde") ?? "").trim() || null;
+  let molde = String(form.get("molde") ?? "").trim() || null;
+  const molde_id = String(form.get("molde_id") ?? "") || null;
+  if (molde_id) {
+    const { data: m } = await supabase.from("moldes").select("*").eq("id", molde_id).maybeSingle();
+    if (!m) return { erro: "Molde não encontrado." };
+    // O perfil do molde vai junto com o que o cliente escreveu só para este vídeo.
+    molde = [moldeParaPrompt(m as Molde), molde].filter(Boolean).join("\n") || null;
+  }
   if (tema.length < 3) return { erro: "Escreva o tema do vídeo." };
   if (!STYLES.some((s) => s.id === estilo)) return { erro: "Escolha um estilo." };
   if (!FORMATOS.some((f) => f.id === formato)) return { erro: "Escolha um formato." };
 
   const { data, error } = await supabase
     .from("videos")
-    .insert({ user_id: user.id, tema: tema.slice(0, 500), estilo, formato, molde: molde?.slice(0, 4000) ?? null })
+    .insert({ user_id: user.id, tema: tema.slice(0, 500), estilo, formato, molde_id, molde: molde?.slice(0, 4000) ?? null })
     .select("id")
     .single();
   if (error) return { erro: error.message.includes("Limite") || error.message.includes("Espere") ? error.message : "Não foi possível criar o pedido." };
@@ -106,4 +114,52 @@ export async function publicarVideo(_: FormState, form: FormData): Promise<FormS
   }
   revalidatePath(`/videos/${video_id}`);
   return { ok: publicar_em ? "Agendado. O envio ao YouTube começa em instantes." : "Enviando ao YouTube." };
+}
+
+function lerMolde(form: FormData) {
+  const t = (k: string, max: number) => String(form.get(k) ?? "").trim().slice(0, max);
+  const link = t("produto_link", 500);
+  return {
+    nome: t("nome", 80),
+    nicho: t("nicho", 300),
+    publico: t("publico", 300),
+    tom: t("tom", 300),
+    idioma: t("idioma", 60) || "português do Brasil",
+    estilo_padrao: t("estilo_padrao", 20),
+    formato_padrao: t("formato_padrao", 20),
+    canal_id: t("canal_id", 40) || null,
+    produto_nome: t("produto_nome", 120) || null,
+    produto_link: link || null,
+    produto_chamada: t("produto_chamada", 300) || null,
+    observacoes: t("observacoes", 2000),
+  };
+}
+
+function validarMolde(m: ReturnType<typeof lerMolde>): string | null {
+  if (!m.nome) return "Dê um nome ao molde.";
+  if (!STYLES.some((s) => s.id === m.estilo_padrao)) return "Escolha um estilo.";
+  if (!FORMATOS.some((f) => f.id === m.formato_padrao)) return "Escolha um formato.";
+  if (m.produto_link && !/^https:\/\/[^\s]+$/.test(m.produto_link)) return "O link do produto precisa começar com https://";
+  return null;
+}
+
+export async function salvarMolde(_: FormState, form: FormData): Promise<FormState> {
+  const { supabase, user } = await requireUser();
+  const id = String(form.get("id") ?? "");
+  const dados = lerMolde(form);
+  const erro = validarMolde(dados);
+  if (erro) return { erro };
+  const { error } = id
+    ? await supabase.from("moldes").update({ ...dados, updated_at: new Date().toISOString() }).eq("id", id).eq("user_id", user.id)
+    : await supabase.from("moldes").insert({ ...dados, user_id: user.id });
+  if (error) return { erro: "Não foi possível salvar o molde." };
+  revalidatePath("/moldes");
+  redirect("/moldes");
+}
+
+export async function apagarMolde(form: FormData) {
+  const { supabase, user } = await requireUser();
+  await supabase.from("moldes").delete().eq("id", String(form.get("id"))).eq("user_id", user.id);
+  revalidatePath("/moldes");
+  redirect("/moldes");
 }

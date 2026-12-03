@@ -5,7 +5,7 @@ import { publicarVideo } from "../../actions";
 
 type Canal = { id: string; titulo: string };
 
-export function PublicarForm(p: { videoId: string; canais: Canal[]; titulo: string; descricao: string; tags: string[] }) {
+export function PublicarForm(p: { videoId: string; canais: Canal[]; canalPadrao?: string; titulo: string; descricao: string; tags: string[] }) {
   const [state, action, pending] = useActionState(publicarVideo, undefined);
   const [agendar, setAgendar] = useState(false);
   const [local, setLocal] = useState("");
@@ -20,7 +20,7 @@ export function PublicarForm(p: { videoId: string; canais: Canal[]; titulo: stri
       <input type="hidden" name="video_id" value={p.videoId} />
       <div>
         <label className="label" htmlFor="canal_id">Canal</label>
-        <select id="canal_id" name="canal_id" className="input" defaultValue={p.canais[0]?.id}>
+        <select id="canal_id" name="canal_id" className="input" defaultValue={p.canalPadrao ?? p.canais[0]?.id}>
           {p.canais.map((c) => <option key={c.id} value={c.id}>{c.titulo}</option>)}
         </select>
       </div>
