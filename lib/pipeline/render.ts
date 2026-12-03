@@ -12,6 +12,12 @@ const run = promisify(execFile);
 const FONT_DIR = process.env.SAY_FONT_DIR ?? "/usr/share/fonts/truetype/dejavu";
 const FPS = 30;
 
+/** Largura média de um caractere em relação ao tamanho da fonte (maiúsculas em negrito; a serifada é mais larga). */
+function larguraChar(kind: "sans" | "serif", maiusculas: boolean) {
+  if (kind === "serif") return maiusculas ? 0.78 : 0.6;
+  return maiusculas ? 0.68 : 0.56;
+}
+
 function fontFile(kind: "sans" | "serif") {
   return path.join(FONT_DIR, kind === "serif" ? "DejaVuSerif-Bold.ttf" : "DejaVuSans-Bold.ttf");
 }
@@ -61,8 +67,8 @@ export async function renderScene(o: SceneOpts): Promise<void> {
   const narrSize = Math.round(base * (vertical ? 0.048 : 0.042));
   const destaqueFile = path.join(o.workDir, `d${o.index}.txt`);
   const narrFile = path.join(o.workDir, `n${o.index}.txt`);
-  await writeFile(destaqueFile, wrapText(o.destaque.toUpperCase(), Math.floor((w * 0.85) / (destaqueSize * 0.62))));
-  await writeFile(narrFile, wrapText(o.narracao, Math.floor((w * 0.86) / (narrSize * 0.55))));
+  await writeFile(destaqueFile, wrapText(o.destaque.toUpperCase(), Math.floor((w * 0.85) / (destaqueSize * larguraChar(style.render.fonte, true)))));
+  await writeFile(narrFile, wrapText(o.narracao, Math.floor((w * 0.86) / (narrSize * larguraChar(style.render.fonte, false)))));
 
   const r = style.render;
   const font = fontFile(r.fonte);
@@ -110,7 +116,7 @@ export async function renderThumbnail(style: StyleRecipe, titulo: string, workDi
   const w = 1280, h = 720;
   const size = 88;
   const txt = path.join(workDir, "thumb.txt");
-  await writeFile(txt, wrapText(titulo.toUpperCase(), Math.floor((w * 0.88) / (size * 0.62))));
+  await writeFile(txt, wrapText(titulo.toUpperCase(), Math.floor((w * 0.88) / (size * larguraChar(style.render.fonte, true)))));
   const r = style.render;
   const filters = [
     ...(r.vinheta ? ["vignette=PI/4"] : []),

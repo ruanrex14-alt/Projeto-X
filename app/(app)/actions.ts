@@ -132,6 +132,7 @@ function lerMolde(form: FormData) {
     produto_link: link || null,
     produto_chamada: t("produto_chamada", 300) || null,
     observacoes: t("observacoes", 2000),
+    kiwify_produto_id: t("kiwify_produto_id", 100) || null,
   };
 }
 
@@ -162,4 +163,25 @@ export async function apagarMolde(form: FormData) {
   await supabase.from("moldes").delete().eq("id", String(form.get("id"))).eq("user_id", user.id);
   revalidatePath("/moldes");
   redirect("/moldes");
+}
+
+export async function salvarKiwify(_: FormState, form: FormData): Promise<FormState> {
+  const { supabase, user } = await requireUser();
+  const token = String(form.get("token") ?? "").trim();
+  if (token.length < 6 || token.length > 200) return { erro: "Cole o token do webhook que aparece na Kiwify." };
+  const { error } = await supabase
+    .from("kiwify_integracoes")
+    .upsert({ user_id: user.id, token: encryptSecret(token), token_hint: maskSecret(token) }, { onConflict: "user_id" });
+  if (error) return { erro: "Não foi possível salvar o token." };
+  revalidatePath("/vendas");
+  return { ok: "Token salvo. Use o botão Testar webhook na Kiwify para conferir." };
+}
+
+/** Garante que o cliente tenha um endereço de webhook (criado na primeira visita ao painel). */
+export async function garantirIntegracaoKiwify() {
+  const { supabase, user } = await requireUser();
+  const { data } = await supabase.from("kiwify_integracoes").select("webhook_id, token_hint, ultimo_evento_em").maybeSingle();
+  if (data) return data;
+  const { data: nova } = await supabase.from("kiwify_integracoes").insert({ user_id: user.id }).select("webhook_id, token_hint, ultimo_evento_em").single();
+  return nova;
 }
