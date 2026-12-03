@@ -1,0 +1,42 @@
+@import "tailwindcss";
+
+:root {
+  --background: #0b0b10;
+  --foreground: #ededf2;
+  --muted: #9a9aab;
+  --card: #15151d;
+  --line: #262633;
+  --brand: #f5b301;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-card: var(--card);
+  --color-line: var(--line);
+  --color-brand: var(--brand);
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+}
+
+.btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-lg bg-brand px-4 py-2 font-semibold text-black transition hover:brightness-110 disabled:opacity-50;
+}
+.btn-ghost {
+  @apply inline-flex items-center justify-center gap-2 rounded-lg border border-line px-4 py-2 font-medium transition hover:bg-card;
+}
+.input {
+  @apply w-full rounded-lg border border-line bg-card px-3 py-2 outline-none focus:border-brand;
+}
+.label {
+  @apply mb-1 block text-sm font-medium text-muted;
+}
+.card {
+  @apply rounded-xl border border-line bg-card p-5;
+}
