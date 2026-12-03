@@ -2,7 +2,7 @@
 
 SaaS para criar vídeos de YouTube: o cliente entra com Google, escolhe tema, formato e estilo, e o Say gera roteiro, narração e edição na nuvem, com as chaves de IA do próprio cliente.
 
-Este é o **primeiro protótipo**: login Google, escolha de estilo/tema e geração do vídeo ponta a ponta. Postagem no YouTube, moldes completos, radar de ideias e painel de vendas vêm nas próximas etapas.
+Já tem: login Google, escolha de estilo/tema, geração do vídeo ponta a ponta e envio ou agendamento no YouTube pelo canal do cliente. Moldes completos, radar de ideias e painel de vendas vêm nas próximas etapas.
 
 ## Como funciona
 
@@ -27,7 +27,8 @@ Navegador (Next.js)  ──cria pedido──▶  Supabase (Postgres + Auth + Sto
 | `app/` | Telas: início, entrar, meus vídeos, novo vídeo, vídeo, configurações |
 | `lib/pipeline/` | Roteiro, voz, montagem e o orquestrador `generateVideo` |
 | `lib/styles.ts` | Os 3 estilos iniciais: Lousa, Neon e Documentário |
-| `worker/` | Processo que consome a fila |
+| `worker/` | Processo que consome as filas de geração e de envio ao YouTube |
+| `lib/youtube.ts` | Autorização do canal, envio retomável e thumbnail |
 | `supabase/migrations/` | Tabelas, regras de acesso (RLS), fila e bucket |
 
 ## Testar a geração sem configurar nada
@@ -53,15 +54,20 @@ ANTHROPIC_API_KEY=... ELEVENLABS_API_KEY=... npm run demo -- --real --estilo=doc
    - No Google Cloud Console, crie um cliente OAuth do tipo "Aplicativo da Web" e coloque como URI de redirecionamento autorizado `https://SEU-PROJETO.supabase.co/auth/v1/callback`.
    - No Supabase, em Authentication > Providers > Google, cole o Client ID e o Secret.
    - Em Authentication > URL Configuration, adicione `http://localhost:3000/auth/callback` (e depois o domínio de produção).
-3. Copie `.env.example` para `.env.local` e preencha. Gere a chave de criptografia com `openssl rand -base64 32`.
-4. Em dois terminais:
+3. YouTube (mesmo projeto do Google Cloud):
+   - Ative a **YouTube Data API v3** em APIs e serviços > Biblioteca.
+   - No mesmo cliente OAuth, adicione o URI de redirecionamento `http://localhost:3000/youtube/callback` (e o de produção).
+   - Na tela de permissão OAuth, adicione os escopos `youtube.upload` e `youtube.readonly` e, enquanto o app não for verificado, cadastre os e-mails de teste (até 100).
+   - Rode também `supabase/migrations/0002_youtube.sql`.
+4. Copie `.env.example` para `.env.local` e preencha. Gere a chave de criptografia com `openssl rand -base64 32`.
+5. Em dois terminais:
 
 ```bash
 npm run dev       # site em http://localhost:3000
 npm run worker    # gerador de vídeos (SAY_DEV_MOCK=1 npm run worker para testar sem chaves)
 ```
 
-5. Entre com Google, cadastre as chaves em Configurações e gere o primeiro vídeo.
+6. Entre com Google, cadastre as chaves e conecte o canal em Configurações, gere o primeiro vídeo e publique pela página dele.
 
 ## Deploy sugerido
 
@@ -71,5 +77,8 @@ npm run worker    # gerador de vídeos (SAY_DEV_MOCK=1 npm run worker para testa
 ## Pontos de atenção
 
 - **Voz da OpenAI:** o modelo `gpt-4o-mini-tts` tem desligamento anunciado para 06/01/2027. Por isso o padrão é ElevenLabs; o modelo da OpenAI pode ser trocado em `OPENAI_TTS_MODEL`.
-- **Postagem no YouTube** ainda não está aqui. Ela depende da verificação do app pelo Google e da auditoria e cota da YouTube Data API. Até lá, o cliente baixa o vídeo e envia pelo YouTube Studio.
+- **Cota do YouTube:** pela documentação atual do Google, o projeto inteiro tem **100 envios por dia** (somando todos os clientes) e a thumbnail gasta 50 das 10 mil unidades diárias. Para vender em escala, é preciso pedir aumento de cota pela auditoria da API.
+- **App não verificado:** até a verificação do Google, só os e-mails de teste cadastrados (até 100) conseguem conectar o canal, e o Google mostra o aviso de "app não verificado".
+- **Thumbnail personalizada** só funciona em canais verificados por telefone; se falhar, o vídeo sobe mesmo assim e o Say avisa.
+- **Envio do arquivo** lê o vídeo inteiro na memória, o que serve para os vídeos do protótipo. Vídeos longos de verdade pedem envio em partes.
 - **Arquivos antigos:** apagar do Storage os vídeos já postados ainda não está feito (previsto no plano para segurar o custo do pagamento único).
