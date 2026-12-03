@@ -19,7 +19,7 @@ export async function proxy(request: NextRequest) {
   });
   const { data } = await supabase.auth.getUser();
   const p = request.nextUrl.pathname;
-  const privada = ["/painel", "/novo", "/videos", "/config"].some((r) => p === r || p.startsWith(r + "/"));
+  const privada = ["/painel", "/novo", "/videos", "/config", "/moldes"].some((r) => p === r || p.startsWith(r + "/"));
   if (privada && !data.user) {
     const url = request.nextUrl.clone();
     url.pathname = "/entrar";

@@ -2,7 +2,7 @@
 
 SaaS para criar vídeos de YouTube: o cliente entra com Google, escolhe tema, formato e estilo, e o Say gera roteiro, narração e edição na nuvem, com as chaves de IA do próprio cliente.
 
-Já tem: login Google, escolha de estilo/tema, geração do vídeo ponta a ponta e envio ou agendamento no YouTube pelo canal do cliente. Moldes completos, radar de ideias e painel de vendas vêm nas próximas etapas.
+Já tem: login Google, moldes por canal, escolha de estilo/tema, geração do vídeo ponta a ponta e envio ou agendamento no YouTube pelo canal do cliente. Radar de ideias e painel de vendas vêm nas próximas etapas.
 
 ## Como funciona
 
@@ -28,6 +28,7 @@ Navegador (Next.js)  ──cria pedido──▶  Supabase (Postgres + Auth + Sto
 | `lib/pipeline/` | Roteiro, voz, montagem e o orquestrador `generateVideo` |
 | `lib/styles.ts` | Os 3 estilos iniciais: Lousa, Neon e Documentário |
 | `worker/` | Processo que consome as filas de geração e de envio ao YouTube |
+| `lib/moldes.ts` | Molde vira perfil para o roteiro e chamada do produto na descrição |
 | `lib/youtube.ts` | Autorização do canal, envio retomável e thumbnail |
 | `supabase/migrations/` | Tabelas, regras de acesso (RLS), fila e bucket |
 
@@ -58,7 +59,7 @@ ANTHROPIC_API_KEY=... ELEVENLABS_API_KEY=... npm run demo -- --real --estilo=doc
    - Ative a **YouTube Data API v3** em APIs e serviços > Biblioteca.
    - No mesmo cliente OAuth, adicione o URI de redirecionamento `http://localhost:3000/youtube/callback` (e o de produção).
    - Na tela de permissão OAuth, adicione os escopos `youtube.upload` e `youtube.readonly` e, enquanto o app não for verificado, cadastre os e-mails de teste (até 100).
-   - Rode também `supabase/migrations/0002_youtube.sql`.
+   - Rode também `supabase/migrations/0002_youtube.sql` e `0003_moldes.sql`, nessa ordem.
 4. Copie `.env.example` para `.env.local` e preencha. Gere a chave de criptografia com `openssl rand -base64 32`.
 5. Em dois terminais:
 

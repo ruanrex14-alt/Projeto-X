@@ -6,6 +6,7 @@ import os from "node:os";
 import path from "node:path";
 import { createClient } from "@supabase/supabase-js";
 import { decryptSecret } from "../lib/crypto";
+import { descricaoComProduto } from "../lib/moldes";
 import { generateVideo } from "../lib/pipeline";
 import { DEFAULT_TEXT_MODEL } from "../lib/pipeline/script";
 import type { VoiceProvider } from "../lib/pipeline/tts";
@@ -29,6 +30,7 @@ type VideoRow = {
   estilo: string;
   formato: Formato;
   molde: string | null;
+  molde_id: string | null;
 };
 
 async function loadKeys(userId: string) {
@@ -59,8 +61,11 @@ async function processVideo(v: VideoRow) {
   };
 
   const keys = await loadKeys(v.user_id);
+  const { data: molde } = v.molde_id
+    ? await db.from("moldes").select("idioma, produto_nome, produto_link, produto_chamada").eq("id", v.molde_id).maybeSingle()
+    : { data: null };
   const result = await generateVideo(
-    { tema: v.tema, estilo: v.estilo, formato: v.formato, molde: v.molde ?? undefined, mock: MOCK, ...keys },
+    { tema: v.tema, estilo: v.estilo, formato: v.formato, molde: v.molde ?? undefined, idioma: molde?.idioma, mock: MOCK, ...keys },
     progress,
   );
   try {
@@ -76,7 +81,7 @@ async function processVideo(v: VideoRow) {
       .from("videos")
       .update({
         status: "pronto", etapa: "pronto", progresso: 100,
-        titulo: result.roteiro.titulo, descricao: result.roteiro.descricao, tags: result.roteiro.tags,
+        titulo: result.roteiro.titulo, descricao: descricaoComProduto(result.roteiro.descricao, molde), tags: result.roteiro.tags,
         roteiro: result.roteiro, video_path, thumb_path, duracao: Math.round(result.duracao),
         finished_at: new Date().toISOString(),
       })
