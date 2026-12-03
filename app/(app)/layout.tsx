@@ -13,6 +13,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
             <Link href="/painel" className="hover:text-brand">Meus vídeos</Link>
             <Link href="/novo" className="hover:text-brand">Novo vídeo</Link>
             <Link href="/moldes" className="hover:text-brand">Moldes</Link>
+            <Link href="/vendas" className="hover:text-brand">Vendas</Link>
             <Link href="/config" className="hover:text-brand">Configurações</Link>
           </nav>
           <div className="ml-auto flex items-center gap-3 text-sm text-muted">

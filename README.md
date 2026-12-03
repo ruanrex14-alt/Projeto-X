@@ -2,7 +2,7 @@
 
 SaaS para criar vídeos de YouTube: o cliente entra com Google, escolhe tema, formato e estilo, e o Say gera roteiro, narração e edição na nuvem, com as chaves de IA do próprio cliente.
 
-Já tem: login Google, moldes por canal, escolha de estilo/tema, geração do vídeo ponta a ponta e envio ou agendamento no YouTube pelo canal do cliente. Radar de ideias e painel de vendas vêm nas próximas etapas.
+Já tem: login Google, moldes por canal, escolha de estilo/tema, geração do vídeo ponta a ponta e envio ou agendamento no YouTube pelo canal do cliente. Também recebe as vendas da Kiwify e mostra um painel por produto e por canal. O radar de ideias vem na próxima etapa.
 
 ## Como funciona
 
@@ -29,6 +29,7 @@ Navegador (Next.js)  ──cria pedido──▶  Supabase (Postgres + Auth + Sto
 | `lib/styles.ts` | Os 3 estilos iniciais: Lousa, Neon e Documentário |
 | `worker/` | Processo que consome as filas de geração e de envio ao YouTube |
 | `lib/moldes.ts` | Molde vira perfil para o roteiro e chamada do produto na descrição |
+| `lib/kiwify.ts` | Confere a assinatura do webhook da Kiwify e normaliza a venda |
 | `lib/youtube.ts` | Autorização do canal, envio retomável e thumbnail |
 | `supabase/migrations/` | Tabelas, regras de acesso (RLS), fila e bucket |
 
@@ -59,7 +60,7 @@ ANTHROPIC_API_KEY=... ELEVENLABS_API_KEY=... npm run demo -- --real --estilo=doc
    - Ative a **YouTube Data API v3** em APIs e serviços > Biblioteca.
    - No mesmo cliente OAuth, adicione o URI de redirecionamento `http://localhost:3000/youtube/callback` (e o de produção).
    - Na tela de permissão OAuth, adicione os escopos `youtube.upload` e `youtube.readonly` e, enquanto o app não for verificado, cadastre os e-mails de teste (até 100).
-   - Rode também `supabase/migrations/0002_youtube.sql` e `0003_moldes.sql`, nessa ordem.
+   - Rode também `supabase/migrations/0002_youtube.sql`, `0003_moldes.sql` e `0004_vendas.sql`, nessa ordem.
 4. Copie `.env.example` para `.env.local` e preencha. Gere a chave de criptografia com `openssl rand -base64 32`.
 5. Em dois terminais:
 
@@ -69,6 +70,10 @@ npm run worker    # gerador de vídeos (SAY_DEV_MOCK=1 npm run worker para testa
 ```
 
 6. Entre com Google, cadastre as chaves e conecte o canal em Configurações, gere o primeiro vídeo e publique pela página dele.
+
+## Vendas da Kiwify
+
+Em Vendas, o Say mostra o endereço de webhook próprio do cliente. Na Kiwify (Apps > Webhooks), o cliente cria um webhook com esse endereço, marca Compra aprovada, Compra reembolsada e Chargeback, e cola o token no Say. Cada aviso é conferido pela assinatura HMAC-SHA1 do corpo com esse token. O endpoint usa a `SUPABASE_SERVICE_ROLE_KEY`, então ela precisa estar também no ambiente do site (só no servidor). Os dados do comprador não são guardados.
 
 ## Deploy sugerido
 
@@ -82,4 +87,5 @@ npm run worker    # gerador de vídeos (SAY_DEV_MOCK=1 npm run worker para testa
 - **App não verificado:** até a verificação do Google, só os e-mails de teste cadastrados (até 100) conseguem conectar o canal, e o Google mostra o aviso de "app não verificado".
 - **Thumbnail personalizada** só funciona em canais verificados por telefone; se falhar, o vídeo sobe mesmo assim e o Say avisa.
 - **Envio do arquivo** lê o vídeo inteiro na memória, o que serve para os vídeos do protótipo. Vídeos longos de verdade pedem envio em partes.
+- **Valores da Kiwify:** a documentação só garante `order_id`, `order_status` e `webhook_event_type` no corpo do aviso. Os valores são lidos dos campos conhecidos e tratados como centavos; confira com o botão Testar webhook da Kiwify antes de confiar nos totais.
 - **Arquivos antigos:** apagar do Storage os vídeos já postados ainda não está feito (previsto no plano para segurar o custo do pagamento único).

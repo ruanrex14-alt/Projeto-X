@@ -67,6 +67,10 @@ export function MoldeForm({ molde, canais }: { molde?: Molde; canais: { id: stri
           </div>
         </div>
         <div>
+          <label className="label" htmlFor="kiwify_produto_id">ID do produto na Kiwify (para o painel de vendas)</label>
+          <input id="kiwify_produto_id" name="kiwify_produto_id" className="input" defaultValue={m?.kiwify_produto_id ?? ""} maxLength={100} placeholder="Aparece na URL do produto na Kiwify" />
+        </div>
+        <div>
           <label className="label" htmlFor="produto_chamada">Chamada na descrição</label>
           <input id="produto_chamada" name="produto_chamada" className="input" defaultValue={m?.produto_chamada ?? ""} maxLength={300} placeholder="Quer ir mais fundo? Garanta o e-book:" />
         </div>

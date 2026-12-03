@@ -14,6 +14,7 @@ export type Molde = {
   produto_link: string | null;
   produto_chamada: string | null;
   observacoes: string;
+  kiwify_produto_id?: string | null;
 };
 
 /** Texto do perfil passado ao modelo de roteiro. O link do produto não entra: ele vai fixo na descrição. */

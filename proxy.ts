@@ -19,7 +19,7 @@ export async function proxy(request: NextRequest) {
   });
   const { data } = await supabase.auth.getUser();
   const p = request.nextUrl.pathname;
-  const privada = ["/painel", "/novo", "/videos", "/config", "/moldes"].some((r) => p === r || p.startsWith(r + "/"));
+  const privada = ["/painel", "/novo", "/videos", "/config", "/moldes", "/vendas"].some((r) => p === r || p.startsWith(r + "/"));
   if (privada && !data.user) {
     const url = request.nextUrl.clone();
     url.pathname = "/entrar";
@@ -29,5 +29,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)"],
+  matcher: ["/((?!api/|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)"],
 };
